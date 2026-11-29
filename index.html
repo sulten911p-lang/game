@@ -140,7 +140,7 @@ function startRound() {
   UI = {};
   return true;
 }
-function setTurn(i) { const ids = plist(); S.ti = i; S.ask = ids[i]; S.ans = ids[(i + 1) % ids.length]; }
+function setTurn(i) { const ids = plist(), n = ids.length, k = i % n; S.ti = i; S.ask = ids[k]; S.ans = ids[(k + 1) % n]; }
 function newPair() { setTurn(0); }
 function opts() {
   let o = shuf(CATS[S.ck][1].filter(x => x !== S.w)).slice(0, 7);
@@ -230,7 +230,7 @@ function vTalk() {
   const h = isHost(), run = !!S.tE;
   return `<div class="g c"><p class="hint" style="margin:0">الفئة الحالية</p><div class="word" style="font-size:30px;margin:4px 0 0">${esc(S.cn)}</div></div>
   <div class="g c"><div class="timer" id="tm">${fmt(left())}</div>${h ? `<div class="row" style="justify-content:center"><button data-a="tgo">${run ? 'إيقاف مؤقت' : 'تشغيل'}</button><button class="s" data-a="treset">إعادة ضبط</button></div>` : ''}</div>
-  <div class="g c"><p class="hint" style="margin:0">السائل ⬅️ المسؤول</p><p style="font-size:20px;font-weight:700;margin:6px 0">${esc(nm(S.ask))} ⬅️ ${esc(nm(S.ans))}</p>${h ? `<p class="hint" style="margin:0">الدور ${(S.ti || 0) + 1} من ${plist().length}</p><button class="s" data-a="swap" ${(S.ti || 0) + 1 >= plist().length ? 'disabled' : ''}>${(S.ti || 0) + 1 >= plist().length ? 'هذا آخر دور' : 'الدور اللي بعده'}</button>` : ''}</div>
+  <div class="g c"><p class="hint" style="margin:0">السائل ⬅️ المسؤول</p><p style="font-size:20px;font-weight:700;margin:6px 0">${esc(nm(S.ask))} ⬅️ ${esc(nm(S.ans))}</p>${h ? `<p class="hint" style="margin:0">الجولة ${Math.floor((S.ti || 0) / plist().length) + 1} من 2، الدور ${((S.ti || 0) % plist().length) + 1} من ${plist().length}</p><button class="s" data-a="swap" ${(S.ti || 0) + 1 >= 2 * plist().length ? 'disabled' : ''}>${(S.ti || 0) + 1 >= 2 * plist().length ? 'انتهت الجولتان' : 'الدور اللي بعده'}</button>` : ''}</div>
   <div class="g"><button class="s" data-a="sugg" style="margin-top:0">أسئلة مقترحة لتحريك النقاش</button>${UI.sg ? `<ul class="list">${UI.sg.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}</div>
   ${h ? '<button data-a="vote">انتقل للتصويت</button>' : '<p class="hint c">المضيف ينقلكم للتصويت</p>'}`;
 }
@@ -358,7 +358,7 @@ const ACT = {
   talk() { if (!isHost() || S.ph !== 'roles') return; S.ph = 'talk'; S.tE = null; S.tL = null; newPair(); UI = {}; push(); },
   tgo() { if (!isHost()) return; write(S.tE ? { tL: left(), tE: null } : { tE: Date.now() + (S.tL > 0 ? S.tL : TOTAL), tL: null }); },
   treset() { if (isHost()) write({ tE: null, tL: TOTAL }); },
-  swap() { if (!isHost() || (S.ti || 0) + 1 >= plist().length) return; setTurn((S.ti || 0) + 1); push(); },
+  swap() { if (!isHost() || (S.ti || 0) + 1 >= 2 * plist().length) return; setTurn((S.ti || 0) + 1); push(); },
   sugg() { UI.sg = shuf(TPL(S.cn)).slice(0, 3); render(); },
   vote() { if (!isHost() || S.ph !== 'talk') return; S.ph = 'vote'; S.q = plist(); S.qi = 0; UI = {}; push(); },
   pick(id) { const s = UI.sel || (UI.sel = []), i = s.indexOf(id); if (i > -1) s.splice(i, 1); else if (s.length < S.n) s.push(id); render(); },
