@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>من برا السالفة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#0c0d14;--ink:#f3eee4;--mut:#9aa0b4;--gold:#e9b44c;--gl:rgba(255,255,255,.07);--gb:rgba(255,255,255,.14)}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Cairo,system-ui,sans-serif;line-height:1.6;color:var(--ink);background:radial-gradient(900px 600px at 10% -10%,rgba(233,180,76,.16),transparent 60%),radial-gradient(800px 600px at 110% 110%,rgba(47,191,113,.1),transparent 60%),var(--bg)}
+#app{max-width:520px;margin:0 auto;padding:18px 14px 60px}
+h1{font-weight:900;font-size:clamp(30px,8vw,42px);margin:6px 0 2px;color:var(--gold)}
+h2{font-weight:700;font-size:20px;margin:0 0 6px}
+.sub,.hint{color:var(--mut);font-size:14px;margin:4px 0}
+.g{background:var(--gl);border:1px solid var(--gb);border-radius:22px;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:20px;margin-bottom:14px}
+.c{text-align:center}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--gb);border-radius:14px;padding:12px 14px;margin-top:6px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:1px}
+button{font:inherit;font-weight:700;color:#1b1407;background:var(--gold);border:0;border-radius:14px;padding:13px 16px;cursor:pointer;width:100%;margin-top:10px;transition:transform .15s}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.s{background:transparent;color:var(--ink);border:1px solid var(--gb)}
+button.t{width:auto;margin:0;padding:7px 12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.row>button{flex:0 0 auto;width:auto;margin-top:0}
+.list{list-style:none;padding:0;margin:12px 0 0}
+.list li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);margin-bottom:8px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;background:rgba(233,180,76,.16);color:var(--gold)}
+.pill{font-size:13px;color:var(--mut)}
+.card{border-radius:26px;padding:26px 20px;text-align:center;min-height:300px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.in{background:linear-gradient(160deg,rgba(47,191,113,.38),rgba(47,191,113,.06));border:1px solid rgba(47,191,113,.55)}
+.out{background:linear-gradient(160deg,rgba(229,72,77,.38),rgba(229,72,77,.06));border:1px solid rgba(229,72,77,.6)}
+.word{font-size:clamp(32px,9vw,50px);font-weight:900;line-height:1.3;margin:6px 0}
+.timer{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums;direction:ltr;color:var(--gold)}
+.code{font-size:34px;font-weight:900;letter-spacing:6px;direction:ltr;color:var(--gold)}
+.link{direction:ltr;font-size:12px;word-break:break-all;color:var(--mut)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts button{margin-top:0}
+.tog{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--gb)}
+.tog.on{background:var(--gold);color:#1b1407;border-color:var(--gold)}
+#toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translate(-50%,160%);background:rgba(20,21,30,.94);border:1px solid var(--gb);padding:12px 18px;border-radius:14px;transition:transform .35s;z-index:9;max-width:90vw;text-align:center}
+#toast.on{transform:translate(-50%,0)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:8}
+#modal.on{display:flex}
+#mb{max-width:440px;max-height:86vh;overflow:auto;margin:0}
+@media(min-width:700px){#app{max-width:620px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="modal"><div class="g" id="mb"></div></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref as dbRef, get as dbGet, set as dbSet, update as dbUpdate, onValue as dbOn } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+/* إعدادات Firebase: استبدل الكائن بالكائن الذي نسخته من مشروعك */
+const FB_CONFIG = { apiKey: "AIzaSyAJrmV6nBJq9wYuZeW-JaLwKmusfn3O-yg", authDomain: "barra-alsalfa-53164.firebaseapp.com", databaseURL: "https://barra-alsalfa-53164-default-rtdb.firebaseio.com", projectId: "barra-alsalfa-53164", storageBucket: "barra-alsalfa-53164.firebasestorage.app", messagingSenderId: "799075495012", appId: "1:799075495012:web:9ea129389491347a480371", measurementId: "G-3YGRDXMNFB" };
+const CONFIGURED = /^https:\/\//.test(FB_CONFIG.databaseURL || '');
+const fdb = CONFIGURED ? getDatabase(initializeApp(FB_CONFIG)) : null;
+const flat = (o, pre = '', out = {}) => { for (const k in o) { const v = o[k], p = pre + k; if (v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length) flat(v, p + '/', out); else out[p] = v; } return out; };
+const fbDoc = code => {
+  const r = dbRef(fdb, 'rooms/' + code);
+  return {
+    get: async () => { const s = await dbGet(r); return { exists: s.exists(), data: () => s.val() }; },
+    set: v => dbSet(r, v),
+    update: v => dbUpdate(r, flat(v)),
+    onSnapshot: (next, err) => dbOn(r, s => next({ exists: s.exists(), data: () => s.val() }), err)
+  };
+};
+const FBDB = { doc: p => fbDoc(p.split('/')[1]) };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = {
+  g: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  s: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const KL = 'ofs_local', KM = 'ofs_me', KC = 'ofs_custom', KN = 'ofs_name', TOTAL = 180000;
+const CATS = {
+  food: ['أكلات ومشروبات', ['مندي','كبسة','مطبق','هريس','جريش','محشي','مشبك','لقيمات','قهوة عربية','شاي كرك','عصير ليمون بالنعناع','تمر','بسبوسة','كنافة','مهلبية','ثريد','سليق','مرقوق']],
+  places: ['أماكن ومعالم', ['سوق واقف','البلد','الكورنيش','برج المملكة','المطار','المول','المسجد','الصحراء','الشاطئ','المستشفى','المدرسة','البنك','الجامعة','محطة الوقود','المطعم','الحديقة','المغسلة','صالون الحلاقة','الملعب']],
+  slang: ['مصطلحات ومواقف دارجة', ['الفزعة','الواسطة','الكرم','الشيلة','العزيمة','المقالب','التأخير','الشلة','المجلس','السهر','الرزق على الله','الفطور الجماعي','الاستقبال','الديوانية','الحسد','الترحيب']],
+  objects: ['أشياء ومقتنيات', ['مفتاح السيارة','جوال','شاحن','ساعة','نظارة شمسية','محفظة','سماعة','مكيف','مروحة','ثلاجة','غترة','عقال','بشت','كرسي','مرآة','مظلة','قلم','مفتاح']],
+  animals: ['حيوانات', ['جمل','صقر','هدهد','حصان','غزال','قطة','كلب','حمار','بقرة','دجاجة','سلحفاة','ثعلب','ذئب','أرنب','نعامة','فيل','زرافة','دلفين']],
+  jobs: ['مهن', ['طبيب','مهندس','معلم','سائق أجرة','بقّال','خباز','حلاق','طيّار','ممرض','صيدلي','محامي','رسام','مصور','شرطي','إطفائي','مزارع','نجار','طباخ']],
+  sports: ['رياضة وألعاب', ['كرة القدم','البلوت','الشطرنج','الهوكي','السباحة','الفروسية','الدومنو','البادل','الجولف','كرة السلة','الملاكمة','الكيرم','التنس','الجري','القفز بالحبل','الغميضة']],
+  custom: ['كلماتنا الخاصة', []]
+};
+function parseW(t) { return t.split(/[,،\n]/).map(x => x.trim()).filter(Boolean).slice(0, 200); }
+CATS.custom[1] = parseW(ls.g(KC) || '');
+const TIPS = ['لمّح بذكاء ولا تقولها بوضوح', 'اسأل أسئلة تكشف البراوي بدون ما تفضح الكلمة', 'خلّ إجاباتك قريبة من إجابات الباقين', 'إذا شكيت بأحد صوّت عليه بثقة'];
+const TPL = c => [`متى آخر مرة شفت أو تعاملت مع ${c}؟`, `وش أول شي يجي في بالك لما تسمع كلمة ${c}؟`, `لو ${c} إنسان، وش بتكون شخصيته؟`, `وش أحسن ذكرى لك مرتبطة بـ ${c}؟`, `وش الشي اللي يضايقك في ${c}؟`, `لو تقدر تغيّر شي في ${c}، وش بيكون؟`, `تفضّل ${c} ولا تستغني عنه؟`, `لو تشرح ${c} لطفل صغير، وش بتقول له؟`];
+
+let me = ls.g(KM);
+if (!me) { me = 'p' + Math.random().toString(36).slice(2, 9); ls.s(KM, me); }
+const PRE = (() => {
+  const c = (location.hash.slice(1) || new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
+  return /^[A-Z0-9]{5}$/.test(c) ? c : '';
+})();
+let S = null, mode = null, DB = null, ref = null, unsub = null, code = '', UI = {}, Q = Promise.resolve(), tt;
+
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function shuf(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const gid = () => { let s = ''; for (let i = 0; i < 5; i++) s += 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]; return s; };
+const newId = () => 'p' + Math.random().toString(36).slice(2, 9);
+const blank = () => ({ ph: 'lobby', cat: 'all', n: 1, pl: {}, out: {}, seen: {}, vt: {}, gs: {}, rv: {}, pts: {}, op: [], q: [], qi: 0, tE: null, tL: null, ask: '', ans: '', w: '', cn: '', ck: '' });
+const plist = () => Object.keys(S.pl).filter(k => S.pl[k]).sort((a, b) => S.pl[a].j - S.pl[b].j);
+const nm = id => (S.pl[id] && S.pl[id].n) || '؟';
+const isHost = () => mode === 'local' || (!!S && S.host === me);
+const left = () => S.tE ? Math.max(0, S.tE - Date.now()) : (S.tL == null ? TOTAL : S.tL);
+const fmt = ms => { const s = Math.ceil(ms / 1000); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+const nmVal = () => (($('#nmH') && $('#nmH').value) || ls.g(KN) || '').trim().slice(0, 14);
+const inviteUrl = () => location.href.split(/[?#]/)[0] + '?room=' + code;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+const openM = h => { $('#mb').innerHTML = h; $('#modal').classList.add('on'); };
+const closeM = () => $('#modal').classList.remove('on');
+
+function merge(t, p) { for (const k in p) { const v = p[k]; if (v && typeof v === 'object' && t[k] && typeof t[k] === 'object') merge(t[k], v); else t[k] = v; } return t; }
+const saveL = () => ls.s(KL, JSON.stringify(S));
+const ERR = e => toast(e && e.code === 'invalid_argument' ? 'ما عندك صلاحية تعدّل هذه الغرفة، اطلب من صاحب الصفحة يضيفك كمحرر' : 'تعذّر الحفظ، تأكد من الاتصال');
+function write(p) {
+  if (mode === 'local') { merge(S, JSON.parse(JSON.stringify(p))); saveL(); render(); }
+  else if (ref) { const r = ref; Q = Q.then(() => r.update(p)).catch(ERR); }
+}
+function push() {
+  if (mode === 'local') { saveL(); render(); }
+  else if (ref) { const r = ref, snap = JSON.parse(JSON.stringify(S)); Q = Q.then(() => r.set(snap)).catch(ERR); render(); }
+}
+
+function startRound() {
+  const ids = plist();
+  if (ids.length < 3) return false;
+  const all = Object.keys(CATS).filter(k => CATS[k][1].length);
+  const ck = S.cat !== 'all' && CATS[S.cat] && CATS[S.cat][1].length ? S.cat : rnd(all);
+  const n = S.n === 2 && ids.length >= 5 ? 2 : 1, out = {};
+  shuf(ids).slice(0, n).forEach(id => { out[id] = 1; });
+  Object.assign(S, { ph: 'roles', n, ck, cn: CATS[ck][0], w: rnd(CATS[ck][1]), out, seen: {}, vt: {}, gs: {}, rv: {}, pts: {}, op: [], q: ids, qi: 0, tE: null, tL: null, ask: '', ans: '' });
+  UI = {};
+  return true;
+}
+function setTurn(i) { const ids = plist(); S.ti = i; S.ask = ids[i]; S.ans = ids[(i + 1) % ids.length]; }
+function newPair() { setTurn(0); }
+function opts() {
+  let o = shuf(CATS[S.ck][1].filter(x => x !== S.w)).slice(0, 7);
+  if (o.length < 7) o = o.concat(shuf(Object.values(CATS).flatMap(c => c[1]).filter(x => x !== S.w && !o.includes(x))).slice(0, 7 - o.length));
+  return shuf([S.w, ...o]);
+}
+function reveal() {
+  const c = {}; for (const v in S.vt) for (const t in S.vt[v]) c[t] = (c[t] || 0) + 1;
+  const r = plist().map(id => [id, c[id] || 0]).sort((a, b) => b[1] - a[1]), th = r[S.n - 1] ? r[S.n - 1][1] : 1;
+  S.rv = {};
+  for (const o in S.out) if (c[o] && c[o] >= th) S.rv[o] = 1;
+}
+function calc() {
+  const p = {}; plist().forEach(id => { p[id] = 0; });
+  for (const v in S.vt) for (const t in S.vt[v]) if (S.out[t] && v in p) p[v] += 100;
+  for (const o in S.out) {
+    if (!S.rv[o] && o in p) p[o] += 100;
+    if (S.gs[o] === S.w && o in p) p[o] += 100;
+  }
+  for (const id in p) S.pl[id].s = (S.pl[id].s || 0) + p[id];
+  return p;
+}
+function goGuess() { reveal(); S.ph = 'guess'; S.op = opts(); S.q = Object.keys(S.out); S.qi = 0; UI = {}; }
+function goScore() { S.pts = calc(); S.ph = 'score'; UI = {}; }
+function step() {
+  S.qi++; UI = {};
+  if (S.qi < S.q.length) return push();
+  if (S.ph === 'roles') { S.ph = 'talk'; S.tE = null; S.tL = null; newPair(); }
+  else if (S.ph === 'vote') goGuess();
+  else if (S.ph === 'guess') goScore();
+  push();
+}
+
+const pass = (u, a, label) => `<div class="g c"><p class="sub" style="margin:0">مرّر الجوال إلى</p><div class="word">${esc(nm(u))}</div><button data-a="${a}">أنا ${esc(nm(u))}، ${label}</button></div>`;
+function card(id) {
+  if (S.out[id]) return `<div class="card out"><span class="tag">برا السالفة</span><p class="hint">الفئة: ${esc(S.cn)}</p><p style="font-size:24px;font-weight:700;margin:8px 0">أنت ما تعرف الكلمة السرية</p><p>موّه وتابع النقاش بذكاء</p></div>`;
+  return `<div class="card in"><span class="tag">داخل السالفة</span><p class="hint">الفئة: ${esc(S.cn)}</p><div class="word">${esc(S.w)}</div><p class="hint">نصيحة: ${esc(TIPS[S.w.length % TIPS.length])}</p></div>`;
+}
+
+function home() {
+  const nameBox = `<input id="nmH" placeholder="اكتب اسمك" maxlength="14" value="${esc(ls.g(KN) || '')}">`;
+  return `<h1>من برا السالفة</h1><p class="sub">لعبة الكشف والتمويه بين الأصحاب، محلياً أو أونلاين</p>
+  ${PRE ? `<div class="g c" style="border-color:rgba(233,180,76,.55)"><p class="hint" style="margin:0">أنت مدعو إلى غرفة</p><div class="code">${esc(PRE)}</div>${nameBox}<button data-a="join" data-v="${esc(PRE)}">ادخل الغرفة الآن</button></div>` : ''}
+  <div class="g"><h2>العب محلياً</h2><p class="hint">جوال واحد يتمرر بين اللاعبين، والأسماء والنقاط تُحفظ على الجهاز.</p><button data-a="local">ابدأ اللعب المحلي</button></div>
+  <div class="g"><h2>العب أونلاين</h2>
+    ${PRE ? '' : `${nameBox}<button data-a="create">إنشاء غرفة جديدة</button><hr style="border:0;border-top:1px solid var(--gb);margin:16px 0">`}
+    <div class="row"><input id="cd" placeholder="كود الغرفة" maxlength="5" style="direction:ltr;text-transform:uppercase"><button class="s" data-a="join">انضمام</button></div>
+    <p class="hint">الأونلاين يعمل بدون تسجيل دخول للاعبين، فقط أرسل لهم الرابط.</p>
+  </div>
+  <div class="row" style="justify-content:center"><button class="s" data-a="rules">طريقة اللعب</button></div>`;
+}
+
+function vLobby() {
+  const ids = plist(), h = isHost(), on = mode === 'online', loc = mode === 'local', can2 = ids.length >= 5;
+  const share = on ? `<div class="g c"><p class="hint" style="margin:0">كود الغرفة</p><div class="code">${esc(code)}</div><p class="link">${esc(inviteUrl())}</p><button class="s" data-a="copy">انسخ الرابط والكود</button></div>` : '';
+  const add = loc ? `<div class="row"><input id="nmA" placeholder="اسم اللاعب" maxlength="14"><button data-a="add">أضف</button></div>` : '';
+  const li = ids.map(id => `<li><span>${esc(nm(id))} ${id === me && on ? '<span class="tag">أنت</span>' : ''} ${S.host === id ? '<span class="tag">المضيف</span>' : ''}</span><span class="row"><span class="pill">${S.pl[id].s || 0} نقطة</span>${loc || (h && id !== me) ? `<button class="s t" data-a="rm" data-v="${id}">${loc ? 'حذف' : 'طرد'}</button>` : ''}</span></li>`).join('');
+  const cats = ['all', ...Object.keys(CATS)];
+  return `${share}
+  <div class="g"><h2>اللاعبون <span class="pill">${ids.length} من 3 إلى 15</span></h2>${add}<ul class="list">${li || '<li class="hint">لا أحد بعد</li>'}</ul></div>
+  <div class="g">
+    <label class="hint">الفئة</label>
+    <select data-c="cat" ${h ? '' : 'disabled'}>${cats.map(k => `<option value="${k}" ${S.cat === k ? 'selected' : ''}>${k === 'all' ? 'عشوائي (الكل)' : CATS[k][0]}</option>`).join('')}</select>
+    <label class="hint" style="display:block;margin-top:12px">عدد اللي برا السالفة</label>
+    <select data-c="n" ${h ? '' : 'disabled'}><option value="1" ${S.n === 1 ? 'selected' : ''}>واحد</option>${can2 ? `<option value="2" ${S.n === 2 ? 'selected' : ''}>اثنان</option>` : ''}</select>
+    ${h ? `<label class="hint" style="display:block;margin-top:12px">كلماتنا الخاصة (افصل بينها بفاصلة)</label><textarea data-c="cw" rows="2">${esc(ls.g(KC) || '')}</textarea>` : ''}
+    ${h ? `<button ${ids.length >= 3 ? '' : 'disabled'} data-a="start">ابدأ الجولة</button>${ids.length >= 3 ? '' : '<p class="hint c">لازم 3 لاعبين على الأقل</p>'}` : '<p class="hint c" style="margin-top:12px">بانتظار المضيف يبدأ الجولة</p>'}
+  </div>
+  <div class="row"><button class="s" data-a="rules">طريقة اللعب</button>${loc ? '<button class="s" data-a="reset">تصفير النقاط</button>' : ''}</div>
+  <button class="s" data-a="leave">${loc ? 'رجوع للرئيسية' : 'مغادرة الغرفة'}</button>`;
+}
+
+function vRoles() {
+  let b;
+  if (mode === 'local') {
+    const u = S.q[S.qi];
+    b = !u ? '' : !UI.ok ? pass(u, 'ok', 'جاهز') : !UI.rev ? `<div class="g c"><p class="hint">لا أحد يشوف شاشتك</p><button data-a="rev">اكشف دوري</button></div>` : card(u) + '<button data-a="done">أخفِ الدور ومرّر الجوال</button>';
+  } else if (!S.pl[me]) b = '<div class="g c"><p>الجولة بدأت قبل ما تنضم، انتظر الجولة الجاية</p></div>';
+  else if (S.seen[me]) b = '<div class="g c"><p>تم استلام دورك، بانتظار بقية اللاعبين</p></div>';
+  else if (!UI.rev) b = '<div class="g c"><p class="hint">لا أحد يشوف شاشتك</p><button data-a="rev">اكشف دوري</button></div>';
+  else b = card(me) + '<button data-a="done">أخفِ الدور</button>';
+  if (mode === 'online' && isHost()) b += `<div class="g c"><p class="hint" style="margin:0">شافوا أدوارهم ${plist().filter(id => S.seen[id]).length} من ${plist().length}</p><button data-a="talk">ابدأ النقاش</button></div>`;
+  return b;
+}
+
+function vTalk() {
+  const h = isHost(), run = !!S.tE;
+  return `<div class="g c"><p class="hint" style="margin:0">الفئة الحالية</p><div class="word" style="font-size:30px;margin:4px 0 0">${esc(S.cn)}</div></div>
+  <div class="g c"><div class="timer" id="tm">${fmt(left())}</div>${h ? `<div class="row" style="justify-content:center"><button data-a="tgo">${run ? 'إيقاف مؤقت' : 'تشغيل'}</button><button class="s" data-a="treset">إعادة ضبط</button></div>` : ''}</div>
+  <div class="g c"><p class="hint" style="margin:0">السائل ⬅️ المسؤول</p><p style="font-size:20px;font-weight:700;margin:6px 0">${esc(nm(S.ask))} ⬅️ ${esc(nm(S.ans))}</p>${h ? `<p class="hint" style="margin:0">الدور ${(S.ti || 0) + 1} من ${plist().length}</p><button class="s" data-a="swap" ${(S.ti || 0) + 1 >= plist().length ? 'disabled' : ''}>${(S.ti || 0) + 1 >= plist().length ? 'هذا آخر دور' : 'الدور اللي بعده'}</button>` : ''}</div>
+  <div class="g"><button class="s" data-a="sugg" style="margin-top:0">أسئلة مقترحة لتحريك النقاش</button>${UI.sg ? `<ul class="list">${UI.sg.map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : ''}</div>
+  ${h ? '<button data-a="vote">انتقل للتصويت</button>' : '<p class="hint c">المضيف ينقلكم للتصويت</p>'}`;
+}
+
+function voteBox(u) {
+  const sel = UI.sel || [], need = S.n;
+  return `<div class="g"><h2>صوّت لمن تشك فيه</h2><p class="hint">اختر ${need === 1 ? 'شخصاً واحداً' : 'شخصين'} بالضبط، والتصويت سري.</p>
+  <div class="opts" style="margin-top:10px">${plist().filter(id => id !== u).map(id => `<button class="tog ${sel.includes(id) ? 'on' : ''}" data-a="pick" data-v="${id}">${esc(nm(id))}</button>`).join('')}</div>
+  <button ${sel.length === need ? '' : 'disabled'} data-a="votego">تأكيد التصويت (${sel.length} من ${need})</button></div>`;
+}
+function vVote() {
+  if (mode === 'local') { const u = S.q[S.qi]; return !u ? '' : !UI.ok ? pass(u, 'ok', 'صوّت الآن') : voteBox(u); }
+  if (!S.pl[me]) return '<div class="g c"><p>انتظر الجولة الجاية</p></div>';
+  const body = S.vt[me] ? '<div class="g c"><p>تم تسجيل تصويتك بسرية، بانتظار الباقين</p></div>' : voteBox(me);
+  const st = `<div class="g"><p class="hint" style="margin:0">حالة التصويت</p><ul class="list">${plist().map(id => `<li><span>${esc(nm(id))}</span><span class="pill">${S.vt[id] ? 'صوّت' : 'ينتظر'}</span></li>`).join('')}</ul></div>`;
+  return body + st + (isHost() ? '<button data-a="reveal">كشف النتيجة</button>' : '');
+}
+
+const guessBox = () => `<div class="g"><h2>خمّن الكلمة السرية</h2><p class="hint">الفئة: ${esc(S.cn)}</p><div class="opts" style="margin-top:10px">${S.op.map((w, i) => `<button class="s" data-a="guess" data-v="${i}">${esc(w)}</button>`).join('')}</div></div>`;
+function results() {
+  const c = {}, by = {};
+  for (const v in S.vt) for (const t in S.vt[v]) { c[t] = (c[t] || 0) + 1; (by[t] = by[t] || []).push(nm(v)); }
+  return `<div class="g"><h2>نتيجة التصويت</h2><ul class="list">${plist().map(id => `<li><span>${esc(nm(id))} <span class="pill">${c[id] || 0} صوت</span></span><span class="pill">${esc((by[id] || []).join('، '))}</span></li>`).join('')}</ul>${Object.keys(S.out).map(o => `<p style="margin:8px 0 0"><span class="tag">${S.rv[o] ? 'انكشف' : 'ما انكشف'}</span> ${esc(nm(o))}</p>`).join('')}</div>`;
+}
+function vGuess() {
+  const head = results();
+  if (mode === 'local') { const u = S.q[S.qi]; return head + (!u ? '' : !UI.ok ? pass(u, 'ok', 'اختر الكلمة') : guessBox()); }
+  let b;
+  if (S.out[me] && !S.gs[me]) b = guessBox();
+  else if (S.out[me]) b = '<div class="g c"><p>تم تسجيل اختيارك، بانتظار الباقين</p></div>';
+  else b = '<div class="g c"><p class="hint">اللي برا السالفة يخمّن الكلمة الحين</p></div>';
+  return head + b + (isHost() ? '<button data-a="score">احسب النقاط</button>' : '');
+}
+
+function vScore() {
+  const rows = plist().map(id => ({ id, p: S.pts[id] || 0, t: S.pl[id].s || 0 })).sort((a, b) => b.t - a.t);
+  return `<div class="g c"><p class="hint" style="margin:0">الكلمة كانت</p><div class="word" style="font-size:30px;margin:4px 0">${esc(S.w)}</div><p class="hint" style="margin:0">اللي برا السالفة: ${esc(Object.keys(S.out).map(id => nm(id)).join('، '))}</p></div>
+  <div class="g"><h2>ترتيب النقاط</h2><ul class="list">${rows.map((r, i) => `<li><span>${i + 1}. ${esc(nm(r.id))}</span><span><span class="tag">+${r.p}</span> ${r.t}</span></li>`).join('')}</ul></div>
+  ${isHost() ? '<button data-a="again">جولة جديدة فوراً</button><button class="s" data-a="lobby">تغيير اللاعبين والإعدادات</button>' : '<p class="hint c">بانتظار المضيف يبدأ جولة جديدة</p>'}`;
+}
+
+function render() {
+  const a = $('#app');
+  if (!mode) { a.innerHTML = home(); return; }
+  if (!S) { a.innerHTML = '<p class="hint c">جاري الاتصال بالغرفة…</p>'; return; }
+  const V = { lobby: vLobby, roles: vRoles, talk: vTalk, vote: vVote, guess: vGuess, score: vScore };
+  a.innerHTML = (V[S.ph] || vLobby)();
+}
+
+async function getDB() {
+  if (DB) return DB;
+  toast('جاري الاتصال…');
+  if (!CONFIGURED) { toast('أضف إعدادات Firebase في أعلى الملف أولاً'); return null; } DB = FBDB;
+  return DB;
+}
+function connect(c, r) {
+  if (unsub) unsub();
+  code = c; ref = r; mode = 'online'; S = null; UI = {};
+  unsub = r.onSnapshot(s => {
+    if (!s.exists) { toast('انتهت الغرفة'); return leave(); }
+    S = Object.assign(blank(), JSON.parse(JSON.stringify(s.data())));
+    if (!S.pl || !S.pl[me]) { toast('ما عاد أنت في الغرفة'); return leave(); }
+    if (!S.pl[S.host] && plist()[0] === me) write({ host: me });
+    render();
+  }, () => toast('انقطع الاتصال بالغرفة'));
+  render();
+}
+function leave() {
+  const online = mode === 'online', r = ref;
+  if (unsub) unsub();
+  unsub = null; ref = null; UI = {}; mode = null;
+  if (online) { S = null; code = ''; if (r) r.update({ pl: { [me]: null } }).catch(() => {}); }
+  render();
+}
+async function doCreate() {
+  const name = nmVal(); if (!name) return toast('اكتب اسمك أولاً');
+  const d = await getDB(); if (!d) return toast('الأونلاين غير متاح هنا، العب محلياً الآن');
+  const c = gid(), r = d.doc('rooms/' + c), st = blank();
+  st.host = me; st.pl[me] = { n: name, s: 0, j: Date.now() };
+  ls.s(KN, name);
+  await r.set(st);
+  connect(c, r);
+}
+async function doJoin(v) {
+  const c = String(v || ($('#cd') && $('#cd').value) || '').trim().toUpperCase(), name = nmVal();
+  if (!/^[A-Z0-9]{5}$/.test(c)) return toast('كود الغرفة 5 أحرف أو أرقام');
+  if (!name) return toast('اكتب اسمك أولاً');
+  const d = await getDB(); if (!d) return toast('الأونلاين غير متاح هنا، العب محلياً الآن');
+  const r = d.doc('rooms/' + c), snap = await r.get();
+  if (!snap.exists) return toast('ما لقيت غرفة بهذا الكود');
+  const pl = snap.data().pl || {};
+  if (!pl[me]) {
+    if (Object.values(pl).filter(Boolean).length >= 15) return toast('الغرفة مكتملة (15 لاعباً)');
+    await r.update({ pl: { [me]: { n: name, s: 0, j: Date.now() } } });
+  }
+  ls.s(KN, name);
+  connect(c, r);
+}
+function doCopy() {
+  const t = inviteUrl();
+  const fb = () => { const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} x.remove(); toast(ok ? 'تم نسخ الرابط والكود' : t); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast('تم نسخ الرابط والكود'), fb); else fb();
+}
+const showRules = () => openM(`<h2 style="font-size:22px">طريقة اللعب</h2><p style="margin:6px 0">كل اللاعبين يعرفون الكلمة السرية إلا اللي برا السالفة. كل واحد يلمّح بدون ما يفضح الكلمة، ثم يصوّت الجميع سراً على من يشك فيه.</p><p class="hint" style="color:var(--ink)">النقاط: +100 لكل تصويت صحيح على اللي برا، +100 لكل واحد برا ما انكشف، +100 إضافية إذا خمّن الكلمة من الخيارات الثمانية.</p><button data-a="close">فهمت</button>`);
+
+const ACT = {
+  local() { mode = 'local'; S = Object.assign(blank(), JSON.parse(ls.g(KL) || 'null') || {}); render(); },
+  create: doCreate, join: doJoin, copy: doCopy, rules: showRules, close: closeM, leave,
+  add() {
+    const n = ($('#nmA').value || '').trim().slice(0, 14);
+    if (!n) return toast('اكتب اسم اللاعب');
+    if (plist().length >= 15) return toast('الحد الأقصى 15 لاعباً');
+    write({ pl: { [newId()]: { n, s: 0, j: Date.now() } } });
+  },
+  rm(id) { if (mode === 'local' || (isHost() && id !== me)) write({ pl: { [id]: null } }); },
+  start() { if (!isHost()) return; if (!startRound()) return toast('لازم 3 لاعبين على الأقل'); push(); },
+  again() { if (!isHost()) return; if (!startRound()) return toast('لازم 3 لاعبين على الأقل'); push(); },
+  lobby() { if (!isHost()) return; S.ph = 'lobby'; UI = {}; push(); },
+  ok() { UI.ok = true; render(); },
+  rev() { UI.rev = true; render(); },
+  done() {
+    if (mode === 'local') { const u = S.q[S.qi]; if (u) S.seen[u] = 1; return step(); }
+    S.seen[me] = 1; UI = {}; write({ seen: { [me]: 1 } }); render();
+  },
+  talk() { if (!isHost() || S.ph !== 'roles') return; S.ph = 'talk'; S.tE = null; S.tL = null; newPair(); UI = {}; push(); },
+  tgo() { if (!isHost()) return; write(S.tE ? { tL: left(), tE: null } : { tE: Date.now() + (S.tL > 0 ? S.tL : TOTAL), tL: null }); },
+  treset() { if (isHost()) write({ tE: null, tL: TOTAL }); },
+  swap() { if (!isHost() || (S.ti || 0) + 1 >= plist().length) return; setTurn((S.ti || 0) + 1); push(); },
+  sugg() { UI.sg = shuf(TPL(S.cn)).slice(0, 3); render(); },
+  vote() { if (!isHost() || S.ph !== 'talk') return; S.ph = 'vote'; S.q = plist(); S.qi = 0; UI = {}; push(); },
+  pick(id) { const s = UI.sel || (UI.sel = []), i = s.indexOf(id); if (i > -1) s.splice(i, 1); else if (s.length < S.n) s.push(id); render(); },
+  votego() {
+    const sel = UI.sel || [];
+    if (sel.length !== S.n) return;
+    const u = mode === 'local' ? S.q[S.qi] : me, m = {};
+    sel.forEach(t => { m[t] = 1; });
+    if (mode === 'local') { S.vt[u] = m; return step(); }
+    S.vt[me] = m; UI = {}; write({ vt: { [me]: m } }); render();
+  },
+  reveal() { if (!isHost() || S.ph !== 'vote') return; goGuess(); push(); },
+  guess(i) {
+    const u = mode === 'local' ? S.q[S.qi] : me, w = S.op[+i];
+    if (w == null || S.ph !== 'guess' || !S.out[u] || S.gs[u]) return;
+    if (mode === 'local') { S.gs[u] = w; return step(); }
+    S.gs[me] = w; UI = {}; write({ gs: { [me]: w } }); render();
+  },
+  score() { if (!isHost() || S.ph !== 'guess') return; goScore(); push(); },
+  reset() { for (const id in S.pl) if (S.pl[id]) S.pl[id].s = 0; toast('تم تصفير النقاط'); push(); }
+};
+
+const run = (f, v) => Promise.resolve().then(() => f(v)).catch(e => toast(e && e.code === 'invalid_argument' ? 'ما عندك صلاحية تكتب في هذه الصفحة، اطلب من صاحبها يضيفك كمحرر' : 'حدث خطأ، حاول مرة أخرى'));
+document.addEventListener('click', e => {
+  if (e.target.id === 'modal') return closeM();
+  const b = e.target.closest('[data-a]');
+  if (b && ACT[b.dataset.a]) run(ACT[b.dataset.a], b.dataset.v);
+});
+document.addEventListener('change', e => {
+  const c = e.target.dataset.c;
+  if (c === 'cat') write({ cat: e.target.value });
+  if (c === 'n') write({ n: +e.target.value });
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset.c === 'cw') { ls.s(KC, e.target.value); CATS.custom[1] = parseW(e.target.value); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const id = e.target.id;
+  if (id === 'nmA') run(ACT.add);
+  else if (id === 'cd') run(doJoin);
+  else if (id === 'nmH') run(PRE ? doJoin : doCreate, PRE);
+});
+setInterval(() => {
+  if (!S || S.ph !== 'talk') return;
+  const el = $('#tm'); if (el) el.textContent = fmt(left());
+  if (S.tE && left() === 0 && isHost()) { S.tE = null; S.tL = 0; toast('انتهى الوقت'); write({ tE: null, tL: 0 }); }
+}, 500);
+render();
+</script>
+</body>
+</html>
